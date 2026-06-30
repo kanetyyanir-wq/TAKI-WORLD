@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<title>TAKI GAME</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+background:radial-gradient(circle,#333,#080808);
+color:white;
+text-align:center;
+}
+
+.box{
+max-width:650px;
+margin:20px auto;
+background:#202020;
+padding:25px;
+border-radius:30px;
+box-shadow:0 0 40px black;
+}
+
+
+button{
+padding:14px 30px;
+border:0;
+border-radius:25px;
+font-size:18px;
+cursor:pointer;
+margin:5px;
+}
+
+
+.cards{
+display:flex;
+justify-content:center;
+flex-wrap:wrap;
+gap:8px;
+}
+
+
+.card{
+
+width:60px;
+height:90px;
+background:white;
+border-radius:15px;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:28px;
+font-weight:bold;
+cursor:pointer;
+transition:.3s;
+animation:pop .3s;
+
+}
+
+.card:hover{
+transform:translateY(-10px);
+}
+
+
+@keyframes pop{
+
+from{
+transform:scale(0);
+}
+
+}
+
+
+.red{color:red}
+.blue{color:blue}
+.green{color:green}
+.yellow{color:#b88600}
+
+
+.back{
+background:#111;
+color:white;
+}
+
+
+.bot{
+
+background:#333;
+padding:10px;
+border-radius:20px;
+margin:10px;
+
+}
+
+
+.center{
+
+display:flex;
+justify-content:center;
+gap:40px;
+
+}
+
+
+#game{
+display:none;
+}
+
+
+#rules{
+
+display:none;
+background:#333;
+padding:15px;
+border-radius:20px;
+
+}
+
+
+#confetti{
+
+position:fixed;
+top:0;
+left:0;
+pointer-events:none;
+
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<canvas id="confetti"></canvas>
+
+
+<div class="box" id="home">
+
+<h1>🃏 TAKI GAME</h1>
+
+<p>טאקי מול 2 בוטים</p>
+
+
+<button onclick="showRules()">
+📖 הוראות
+</button>
+
+
+<button onclick="start()">
+🎮 התחל
+</button>
+
+
+<div id="rules">
+
+<h2>איך משחקים?</h2>
+
+<p>
+
+🃏 אותו צבע או אותו מספר<br><br>
+
+➕2 מושך קלפים<br><br>
+
+🚫 עצור מדלג תור<br><br>
+
+🔄 שינוי כיוון<br><br>
+
+🌈 שינוי צבע<br><br>
+
+🃏 ג'וקר מתאים לכל דבר<br><br>
+
+🏆 הראשון שנגמר לו הקלפים מנצח
+
+</p>
+
+
+<button onclick="closeRules()">
+סגור
+</button>
+
+</div>
+
+
+</div>
+
+
+
+
+
+<div class="box" id="game">
+
+<h1>🃏 TAKI</h1>
+
+
+<h3>
+
+שלב:
+<span id="level">1</span>
+
+<br>
+
+🏆 ניקוד:
+<span id="score">0</span>
+
+<br>
+
+🪙 מטבעות:
+<span id="coins">0</span>
+
+</h3>
+
+
+
+<div class="bot">
+
+<h2>🤖 בוט 1</h2>
+
+<div id="bot1" class="cards"></div>
+
+</div>
+
+
+
+<div class="bot">
+
+<h2>🤖 בוט 2</h2>
+
+<div id="bot2" class="cards"></div>
+
+</div>
+
+
+<div class="center">
+
+<div>
+
+<p>קופה</p>
+
+<div class="card back" onclick="takeCard()">
+🃏
+</div>
+
+</div>
+
+
+<div>
+
+<p>קלף אחרון</p>
+
+<div id="last" class="card"></div>
+
+</div>
+
+</div>
+
+
+<h2>הקלפים שלך</h2>
+
+<div id="player" class="cards"></div>
+
+
+<h2 id="msg">
+התור שלך
+</h2>
+
+
+<button onclick="start()">
+משחק חדש
+</button>
+
+
+</div><script>
+
+
+let colors=[
+"red",
+"blue",
+"green",
+"yellow"
+];
+
+
+let player=[];
+let bot1=[];
+let bot2=[];
+
+let deck=[];
+
+let last;
+
+
+let score=0;
+let coins=0;
+let level=1;
+
+
+
+function showRules(){
+
+document.getElementById("rules").style.display="block";
+
+}
+
+
+function closeRules(){
+
+document.getElementById("rules").style.display="none";
+
+}
+
+
+
+
+function newCard(type="number"){
+
+
+let color =
+colors[Math.floor(Math.random()*colors.length)];
+
+
+if(type=="number"){
+
+return {
+
+type:"number",
+color:color,
+num:Math.floor(Math.random()*9)+1
+
+};
+
+}
+
+
+}
+
+
+
+
+
+function createDeck(){
+
+
+deck=[];
+
+
+// קלפים רגילים
+
+for(let c of colors){
+
+
+for(let n=1;n<=9;n++){
+
+
+for(let i=0;i<2;i++){
+
+
+deck.push({
+
+type:"number",
+color:c,
+num:n
+
+});
+
+
+}
+
+
+}
+
+
+// מיוחדים
+
+deck.push({
+type:"plus",
+color:c,
+text:"➕2"
+});
+
+
+deck.push({
+type:"skip",
+color:c,
+text:"🚫"
+});
+
+
+deck.push({
+type:"reverse",
+color:c,
+text:"🔄"
+});
+
+
+}
+
+
+
+// ג'וקרים
+
+for(let i=0;i<4;i++){
+
+deck.push({
+
+type:"joker",
+color:"black",
+text:"🃏"
+
+});
+
+
+}
+
+
+
+deck.sort(()=>Math.random()-0.5);
+
+
+}
+
+
+
+
+
+
+
+function start(){
+
+
+document.getElementById("home").style.display="none";
+
+document.getElementById("game").style.display="block";
+
+
+
+createDeck();
+
+
+player=[];
+bot1=[];
+bot2=[];
+
+
+
+for(let i=0;i<7;i++){
+
+
+player.push(deck.pop());
+
+bot1.push(deck.pop());
+
+bot2.push(deck.pop());
+
+
+}
+
+
+
+last=deck.pop();
+
+
+draw();
+
+
+}
+
+
+
+
+
+function draw(){
+
+
+let area=document.getElementById("player");
+
+
+area.innerHTML="";
+
+
+
+player.forEach((c,i)=>{
+
+
+let d=document.createElement("div");
+
+
+d.className="card "+c.color;
+
+
+d.innerHTML =
+c.type=="number" ? c.num : c.text;
+
+
+
+d.onclick=()=>play(i);
+
+
+area.appendChild(d);
+
+
+
+});
+
+
+
+showBot("bot1",bot1);
+
+showBot("bot2",bot2);
+
+
+
+let l=document.getElementById("last");
+
+
+l.className="card "+last.color;
+
+
+l.innerHTML =
+last.type=="number" ? last.num : last.text;
+
+
+
+}
+
+
+
+
+
+function showBot(id,b){
+
+
+let area=document.getElementById(id);
+
+
+area.innerHTML="";
+
+
+b.forEach(()=>{
+
+
+let d=document.createElement("div");
+
+
+d.className="card back";
+
+
+d.innerHTML="🃏";
+
+
+area.appendChild(d);
+
+
+
+});
+
+
+}
+
+
+
+
+
+
+
+function takeCard(){
+
+
+if(deck.length==0){
+
+createDeck();
+
+}
+
+
+player.push(deck.pop());
+
+
+draw();
+
+
+document.getElementById("msg").innerHTML=
+"🤖 הבוטים חושבים...";
+
+
+setTimeout(botTurn,2000);
+
+
+}
+
+
+
+
+
+
+
+function canPlay(c){
+
+
+return (
+
+c.type=="joker" ||
+
+c.color==last.color ||
+
+(
+c.type=="number" &&
+last.type=="number" &&
+c.num==last.num
+)
+
+);
+
+
+}
+
+
+
+
+
+
+function play(i){
+
+
+let c=player[i];
+
+
+
+if(canPlay(c)){
+
+
+
+last=c;
+
+
+player.splice(i,1);
+
+
+
+score+=10;
+
+coins+=5;
+
+
+document.getElementById("score").innerHTML=score;
+
+document.getElementById("coins").innerHTML=coins;
+
+
+
+special(c);
+
+
+
+draw();
+
+
+
+
+if(player.length==0){
+
+
+level++;
+
+
+document.getElementById("level").innerHTML=level;
+
+
+win();
+
+
+return;
+
+
+}
+
+
+
+setTimeout(botTurn,2000);
+
+
+}
+
+
+}
+
+
+
+
+
+
+
+function special(c){
+
+
+
+if(c.type=="plus"){
+
+
+if(bot1.length)
+
+bot1.push(deck.pop());
+
+
+if(bot2.length)
+
+bot2.push(deck.pop());
+
+
+}
+
+
+
+if(c.type=="joker"){
+
+
+last.color=
+colors[Math.floor(Math.random()*4)];
+
+
+}
+
+
+
+
+
+if(c.type=="skip"){
+
+
+document.getElementById("msg").innerHTML=
+"🚫 עצרת תור";
+
+
+}
+
+
+
+if(c.type=="reverse"){
+
+
+document.getElementById("msg").innerHTML=
+"🔄 שינוי כיוון";
+
+
+}
+
+
+
+}
+
+
+
+
+
+
+
+function botTurn(){
+
+
+
+document.getElementById("msg").innerHTML=
+"🤖 בוט 1 חושב...";
+
+
+
+setTimeout(()=>{
+
+
+computer(bot1);
+
+
+draw();
+
+
+
+document.getElementById("msg").innerHTML=
+"🤖 בוט 2 חושב...";
+
+
+
+setTimeout(()=>{
+
+
+computer(bot2);
+
+
+draw();
+
+
+
+document.getElementById("msg").innerHTML=
+"התור שלך";
+
+
+
+},2000);
+
+
+
+},2000);
+
+
+
+}
+
+
+
+
+
+
+
+function computer(bot){
+
+
+
+let move=bot.findIndex(c=>canPlay(c));
+
+
+
+if(move!=-1){
+
+
+last=bot[move];
+
+
+bot.splice(move,1);
+
+
+
+}
+
+
+
+else{
+
+
+if(deck.length==0)
+
+createDeck();
+
+
+
+bot.push(deck.pop());
+
+
+}
+
+
+
+}
+
+
+
+
+
+
+
+function win(){
+
+
+document.getElementById("msg").innerHTML=
+"🎉 ניצחת!";
+
+
+let c=document.getElementById("confetti");
+
+
+c.width=innerWidth;
+
+c.height=innerHeight;
+
+
+let x=c.getContext("2d");
+
+
+
+for(let i=0;i<300;i++){
+
+
+x.fillStyle=
+"hsl("+Math.random()*360+",100%,50%)";
+
+
+x.fillRect(
+
+Math.random()*c.width,
+
+Math.random()*c.height,
+
+8,
+
+8
+
+);
+
+
+
+}
+
+
+
+setTimeout(()=>{
+
+
+x.clearRect(
+0,
+0,
+c.width,
+c.height
+);
+
+
+},3000);
+
+
+
+}
+
+
+
+</script>
+
+
+</body>
+
+</html>
